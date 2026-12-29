@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spotcarai</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: #000; color: #eee; font-family: system-ui, sans-serif; min-height: 100vh; padding-bottom: 150px; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(circle at 20% 0%, rgba(139,92,246,0.18), transparent 50%), radial-gradient(circle at 90% 100%, rgba(76,29,149,0.25), transparent 50%); pointer-events: none; z-index: 0; }
+  header, .layout, .barra-player { position: relative; z-index: 1; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(0,0,0,0.75); backdrop-filter: blur(12px); padding: 14px 20px; display: flex; gap: 16px; align-items: center; border-bottom: 1px solid #2e1065; }
+  header h1 { font-size: 22px; letter-spacing: 1px; background: linear-gradient(90deg, #c4b5fd, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .busca { flex: 1; display: flex; gap: 8px; max-width: 520px; }
+  .busca input { flex: 1; padding: 10px 18px; border-radius: 26px; border: 1px solid #4c1d95; background: #14141c; color: #eee; font-size: 14px; transition: box-shadow .25s, border-color .25s; }
+  .busca input:focus { outline: none; border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139,92,246,0.3); }
+  .busca button { padding: 0 20px; background: linear-gradient(135deg, #8b5cf6, #a78bfa); color: #000; border-radius: 26px; font-size: 16px; box-shadow: 0 4px 14px rgba(139,92,246,0.35); transition: transform .15s, box-shadow .2s; }
+  .busca button:hover { transform: scale(1.07); box-shadow: 0 6px 18px rgba(139,92,246,0.5); color: #000; }
+  #conta { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; color: #c4b5fd; }
+  #conta .nome { max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn-conta { font-size: 13px; padding: 9px 18px; border: 1px solid #8b5cf6; border-radius: 26px; color: #c4b5fd; background: rgba(139,92,246,0.08); transition: background .2s, transform .15s; }
+  .btn-conta:hover { background: #2e1065; transform: translateY(-2px); }
+  .layout { display: flex; gap: 20px; padding: 20px; }
+  nav { width: 210px; flex-shrink: 0; }
+  nav h3 { font-size: 12px; text-transform: uppercase; color: #888; margin: 14px 0 8px; letter-spacing: 1px; }
+  nav .item { padding: 10px 14px; border-radius: 16px; cursor: pointer; color: #bbb; font-size: 14px; display: flex; align-items: center; gap: 8px; transition: background .2s, transform .2s, color .2s; }
+  nav .item:hover { background: #14141c; transform: translateX(4px); color: #fff; }
+  nav .item.ativo { background: #2e1065; color: #fff; }
+  nav .item img { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+  nav .item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  nav .nova { margin-top: 8px; width: 100%; padding: 10px; border: 1px dashed #8b5cf6; border-radius: 16px; color: #a78bfa; font-size: 14px; transition: background .2s, transform .15s; }
+  nav .nova:hover { background: #2e1065; transform: scale(1.03); }
+  main { flex: 1; min-width: 0; }
+  .cab { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+  .cab h2 { font-size: 22px; }
+  #capaPl { width: 96px; height: 96px; border-radius: 18px; object-fit: cover; background: linear-gradient(135deg, #2e1065, #8b5cf6); box-shadow: 0 6px 20px rgba(139,92,246,0.4); display: none; cursor: pointer; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 18px; }
+  .card { background: #0d0d12; border: 1px solid #2e1065; border-radius: 20px; padding: 10px; cursor: pointer; position: relative; opacity: 0; transform: translateY(14px); animation: entra .45s ease forwards; transition: transform .25s, border-color .25s, box-shadow .25s; }
+  @keyframes entra { to { opacity: 1; transform: translateY(0); } }
+  .card:hover { transform: translateY(-6px) scale(1.03); border-color: #8b5cf6; box-shadow: 0 12px 30px rgba(139,92,246,0.3); }
+  .card.tocando { border-color: #a78bfa; box-shadow: 0 0 22px rgba(139,92,246,0.55); }
+  .card .imgbox { position: relative; border-radius: 14px; overflow: hidden; aspect-ratio: 1; background: linear-gradient(135deg, #2e1065, #8b5cf6); }
+  .card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
+  .card:hover img { transform: scale(1.08); }
+  .card .ico { position: absolute; right: 8px; bottom: 8px; width: 38px; height: 38px; border-radius: 50%; background: #8b5cf6; color: #000; display: flex; align-items: center; justify-content: center; font-size: 16px; opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; }
+  .card:hover .ico, .card.tocando .ico { opacity: 1; transform: translateY(0); }
+  .card .t { font-size: 13px; margin-top: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .c { font-size: 11px; color: #a78bfa; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .add { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,0.7); color: #fff; font-size: 18px; transition: transform .2s, background .2s; z-index: 2; }
+  .card .add:hover { background: #8b5cf6; color: #000; transform: scale(1.15) rotate(90deg); }
+  .vazio { color: #888; font-size: 14px; padding: 20px 0; }
+  .acoes { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .acoes button { font-size: 13px; padding: 9px 18px; border: 1px solid #8b5cf6; border-radius: 26px; color: #c4b5fd; background: rgba(139,92,246,0.08); transition: background .2s, transform .15s; }
+  .acoes button:hover { background: #2e1065; transform: translateY(-2px); }
+  .barra-player { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(13,13,18,0.92); backdrop-filter: blur(14px); border-top: 1px solid #4c1d95; padding: 10px 20px; display: flex; align-items: center; gap: 16px; z-index: 10; }
+  .barra-player > img { width: 68px; height: 68px; border-radius: 16px; object-fit: cover; background: linear-gradient(135deg, #2e1065, #8b5cf6); box-shadow: 0 4px 16px rgba(139,92,246,0.4); transition: transform .3s; }
+  .barra-player.rodando > img { animation: pulsa 2.4s ease-in-out infinite; }
+  @keyframes pulsa { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  .barra-player .meio { flex: 1; min-width: 0; }
+  #titulo { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #info { font-size: 12px; color: #a78bfa; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .linha { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #888; }
+  input[type=range] { flex: 1; accent-color: #8b5cf6; cursor: pointer; }
+  .controles { display: flex; align-items: center; gap: 10px; }
+  button { background: none; border: none; color: #c4b5fd; font-size: 24px; cursor: pointer; transition: transform .15s, color .2s, background .2s; }
+  button:hover { color: #fff; }
+  .controles button:active { transform: scale(0.88); }
+  .controles .redondo { width: 42px; height: 42px; border-radius: 50%; background: #14141c; border: 1px solid #4c1d95; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+  .controles .redondo:hover { background: #2e1065; border-color: #8b5cf6; transform: scale(1.08); }
+  .controles .redondo.ligado { background: #8b5cf6; color: #000; border-color: #a78bfa; box-shadow: 0 0 14px rgba(139,92,246,0.6); }
+  #play { background: linear-gradient(135deg, #8b5cf6, #a78bfa); color: #000; width: 54px; height: 54px; border-radius: 50%; font-size: 20px; box-shadow: 0 0 18px rgba(139,92,246,0.5); }
+  #play:hover { background: #a78bfa; color: #000; transform: scale(1.1); }
+  .volume { display: flex; align-items: center; gap: 8px; min-width: 170px; background: #14141c; border: 1px solid #4c1d95; border-radius: 26px; padding: 6px 14px; }
+  .volume button { font-size: 18px; padding: 0; width: 24px; }
+  .volume input { width: 110px; flex: none; }
+  #volNum { font-size: 12px; color: #c4b5fd; width: 34px; text-align: right; }
+  #modalFundo { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; padding: 16px; }
+  #modalFundo.aberto { opacity: 1; pointer-events: auto; }
+  #modal { background: #0d0d12; border: 1px solid #4c1d95; border-radius: 26px; padding: 24px; width: 100%; max-width: 380px; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(139,92,246,0.35); transform: translateY(14px) scale(0.97); transition: transform .25s; }
+  #modalFundo.aberto #modal { transform: translateY(0) scale(1); }
+  #modalTitulo { font-size: 17px; margin-bottom: 14px; color: #fff; }
+  #modalCorpo { display: flex; flex-direction: column; gap: 10px; }
+  #modalCorpo .opcao { font-size: 15px; text-align: left; padding: 12px 16px; border-radius: 18px; background: #14141c; border: 1px solid #2e1065; color: #eee; transition: background .2s, transform .15s, border-color .2s; }
+  #modalCorpo .opcao:hover { background: #2e1065; border-color: #8b5cf6; transform: translateX(4px); }
+  #modalCorpo .opcao.nova { border-style: dashed; color: #a78bfa; }
+  #modalCorpo .principal { font-size: 15px; padding: 12px; border-radius: 26px; background: linear-gradient(135deg, #8b5cf6, #a78bfa); color: #000; font-weight: 600; }
+  #modalCorpo .principal:hover { color: #000; transform: scale(1.02); }
+  #modalCorpo .perigo { background: #b91c1c; color: #fff; }
+  #modalCorpo .perigo:hover { background: #dc2626; color: #fff; }
+  #modalCorpo .google { background: #fff; color: #222; font-size: 15px; padding: 12px; border-radius: 26px; font-weight: 600; }
+  #modalCorpo .google:hover { background: #eee; color: #000; }
+  #modalCorpo .link { font-size: 13px; color: #a78bfa; padding: 4px; }
+  #modalCorpo .erro { color: #f87171; font-size: 13px; }
+  #modalCorpo input[type=text], #modalCorpo input[type=email], #modalCorpo input[type=password] { padding: 12px 16px; border-radius: 26px; border: 1px solid #4c1d95; background: #14141c; color: #eee; font-size: 15px; }
+  #modalCorpo input:focus { outline: none; border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139,92,246,0.3); }
+  #modalFechar { margin-top: 12px; width: 100%; font-size: 14px; color: #888; padding: 8px; }
+  #toast { position: fixed; bottom: 130px; left: 50%; transform: translate(-50%, 20px); background: #8b5cf6; color: #000; padding: 10px 22px; border-radius: 26px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s; z-index: 60; }
+  #toast.mostra { opacity: 1; transform: translate(-50%, 0); }
+  #yt { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  @media (max-width: 700px) {
+    body { padding-bottom: 210px; }
+    header { flex-wrap: wrap; }
+    #conta { width: 100%; justify-content: flex-end; }
+    .layout { flex-direction: column; padding: 14px; }
+    nav { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    nav h3 { width: 100%; margin: 6px 0 2px; }
+    nav .item { background: #14141c; }
+    nav .nova { width: auto; margin: 0; padding: 9px 14px; }
+    #playlists, #sugestoes { display: contents; }
+    .barra-player > img { width: 50px; height: 50px; }
+    .barra-player { padding: 8px 12px; gap: 10px; flex-wrap: wrap; }
+    .volume { order: 3; width: 100%; }
+    .volume input { flex: 1; width: auto; }
+    .grade { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+    #capaPl { width: 72px; height: 72px; }
+    #toast { bottom: 210px; }
+  }
+</style>
+</head><body>
+<header>
+  <h1>🎵 wyfly</h1>
+  <form class="busca" id="form">
+    <input id="termo" placeholder="Buscar música ou artista..." autocomplete="off">
+    <button type="submit">🔍</button>
+  </form>
+  <div id="conta"></div>
+</header>
+
+<div class="layout">
+  <nav>
+    <h3>Menu</h3>
+    <div class="item ativo" id="menu-inicio">🏠 Início</div>
+    <div class="item" id="menu-fila">▶ Tocando agora</div>
+    <h3>Sugestões</h3>
+    <div id="sugestoes"></div>
+    <h3>Minhas playlists</h3>
+    <div id="playlists"></div>
+    <button class="nova" id="nova">+ Nova playlist</button>
+  </nav>
+  <main>
+    <div class="cab">
+      <img id="capaPl" alt="" title="Trocar capa">
+      <h2 id="tituloSecao">Sugestões pra você</h2>
+    </div>
+    <div class="acoes" id="acoes"></div>
+    <div class="grade" id="grade"></div>
+  </main>
+</div>
+
+<div class="barra-player" id="barraPlayer">
+  <img id="capa" alt="">
+  <div class="meio">
+    <div id="titulo">Nenhuma música</div>
+    <div id="info">Escolha uma música</div>
+    <div class="linha">
+      <span id="atual">0:00</span>
+      <input type="range" id="barra" value="0" min="0" max="100" step="0.1">
+      <span id="total">0:00</span>
+    </div>
+  </div>
+  <div class="controles">
+    <button class="redondo" id="loop" title="Repetir esta música">🔁</button>
+    <button class="redondo" id="anterior">⏮</button>
+    <button id="play">▶</button>
+    <button class="redondo" id="proxima">⏭</button>
+    <button class="redondo" id="aleat" title="Tocar músicas parecidas">🔀</button>
+  </div>
+  <div class="volume">
+    <button id="volIco" title="Mudo">🔊</button>
+    <input type="range" id="vol" min="0" max="100" step="1" value="80">
+    <span id="volNum">80%</span>
+  </div>
+</div>
+
+<div id="modalFundo">
+  <div id="modal">
+    <h3 id="modalTitulo"></h3>
+    <div id="modalCorpo"></div>
+    <button id="modalFechar">Cancelar</button>
+  </div>
+</div>
+<input type="file" id="arqCapa" accept="image/*" style="display:none">
+<div id="toast"></div>
+<div id="yt"></div><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+  const CHAVE_API = 'AIzaSyAVSNkxZd9FqvArrDWkHc1-HKTNDoRw660';
+
+  const FIREBASE_CONFIG = {
+    apiKey: 'COLE_AQUI',
+    authDomain: 'COLE_AQUI',
+    projectId: 'COLE_AQUI',
+    appId: 'COLE_AQUI'
+  };
+
+  let usuario = null, auth = null, db = null;
+  const nuvemConfigurada = !FIREBASE_CONFIG.apiKey.startsWith('COLE');
+  if (nuvemConfigurada) {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    auth = firebase.auth();
+    db = firebase.firestore();
+  }
+
+  function erroPt(e) {
+    const m = {
+      'auth/invalid-email': 'E-mail inválido.',
+      'auth/missing-password': 'Digite a senha.',
+      'auth/user-not-found': 'Conta não encontrada.',
+      'auth/wrong-password': 'Senha incorreta.',
+      'auth/invalid-credential': 'E-mail ou senha incorretos.',
+      'auth/email-already-in-use': 'Esse e-mail já tem conta. Use Entrar.',
+      'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
+      'auth/popup-closed-by-user': 'Você fechou a janela do Google.',
+      'auth/unauthorized-domain': 'Este site não está autorizado no Firebase.',
+      'auth/too-many-requests': 'Muitas tentativas. Espere um pouco.'
+    };
+    return m[e.code] || 'Não deu certo. Tente de novo.';
+  }
+
+  function nuvemSalvar() {
+    if (!usuario || !db) return;
+    clearTimeout(nuvemSalvar.t);
+    nuvemSalvar.t = setTimeout(() => {
+      db.collection('usuarios').doc(usuario.uid)
+        .set({ playlists: JSON.stringify(playlists), atualizado: Date.now() })
+        .catch(() => toast('Não consegui salvar na nuvem'));
+    }, 600);
+  }
+
+  async function nuvemCarregar() {
+    try {
+      const s = await db.collection('usuarios').doc(usuario.uid).get();
+      if (s.exists && s.data().playlists) {
+        playlists = JSON.parse(s.data().playlists);
+        localStorage.setItem('playlists_terraria', JSON.stringify(playlists));
+      } else {
+        nuvemSalvar();
+      }
+      desenharListaPlaylists(secaoAtual.nome);
+      if (secaoAtual.tipo === 'playlist') {
+        if (playlists[secaoAtual.nome]) mostrarPlaylist(secaoAtual.nome); else mostrarInicio();
+      }
+    } catch (e) { toast('Não consegui carregar da nuvem'); }
+  }
+
+  function renderConta() {
+    const c = $('conta');
+    c.innerHTML = '';
+    if (usuario) {
+      const n = document.createElement('span');
+      n.className = 'nome';
+      n.textContent = '👤 ' + (usuario.displayName || usuario.email);
+      const b = document.createElement('button');
+      b.className = 'btn-conta'; b.textContent = 'Sair';
+      b.onclick = sair;
+      c.appendChild(n); c.appendChild(b);
+    } else {
+      const b = document.createElement('button');
+      b.className = 'btn-conta'; b.textContent = 'Entrar';
+      b.onclick = abrirLogin;
+      c.appendChild(b);
+    }
+  }
+
+  function sair() {
+    auth.signOut().then(() => {
+      playlists = {};
+      localStorage.removeItem('playlists_terraria');
+      localStorage.removeItem('playlists');
+      desenharListaPlaylists();
+      if (secaoAtual.tipo === 'playlist') mostrarInicio();
+      toast('Você saiu da conta');
+    });
+  }
+
+  function abrirLogin() {
+    if (!nuvemConfigurada) { toast('Falta colar o firebaseConfig no código'); return; }
+    abrirModal('Entrar na sua conta', c => {
+      const email = document.createElement('input');
+      email.type = 'email'; email.placeholder = 'E-mail'; email.autocomplete = 'email';
+      const senha = document.createElement('input');
+      senha.type = 'password'; senha.placeholder = 'Senha'; senha.autocomplete = 'current-password';
+      const erro = document.createElement('div');
+      erro.className = 'erro';
+
+      const entrar = document.createElement('button');
+      entrar.className = 'principal'; entrar.textContent = 'Entrar';
+      const criar = document.createElement('button');
+      criar.className = 'opcao'; criar.textContent = 'Criar conta com esse e-mail';
+      const google = document.createElement('button');
+      google.className = 'google'; google.textContent = 'Continuar com o Google';
+      const esqueci = document.createElement('button');
+      esqueci.className = 'link'; esqueci.textContent = 'Esqueci a senha';
+
+      const ok = () => { fecharModal(); toast('Tudo certo!'); };
+      const falha = e => { erro.textContent = erroPt(e); };
+
+      entrar.onclick = () => auth.signInWithEmailAndPassword(email.value.trim(), senha.value).then(ok).catch(falha);
+      criar.onclick = () => auth.createUserWithEmailAndPassword(email.value.trim(), senha.value).then(ok).catch(falha);
+      google.onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(ok).catch(falha);
+      esqueci.onclick = () => {
+        if (!email.value.trim()) { erro.textContent = 'Digite seu e-mail primeiro.'; return; }
+        auth.sendPasswordResetEmail(email.value.trim())
+          .then(() => { erro.style.color = '#a78bfa'; erro.textContent = 'Mandei um e-mail pra redefinir a senha.'; })
+          .catch(falha);
+      };
+      senha.onkeydown = e => { if (e.key === 'Enter') entrar.click(); };
+
+      [email, senha, erro, entrar, criar, google, esqueci].forEach(x => c.appendChild(x));
+      setTimeout(() => email.focus(), 80);
+    });
+  }
+
+  if (auth) {
+    auth.onAuthStateChanged(u => {
+      usuario = u;
+      renderConta();
+      if (u) nuvemCarregar();
+    });
+  }
+</script><script>
+  const SUGESTOES = ['top hits brasil', 'sertanejo', 'funk', 'pagode', 'rock nacional', 'pop internacional', 'lofi para relaxar', 'rap nacional'];
+
+  const $ = id => document.getElementById(id);
+  const fmt = s => (!s || isNaN(s)) ? '0:00' : Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0');
+  const limpa = t => { const d = document.createElement('textarea'); d.innerHTML = t; return d.value; };
+
+  let playlists = JSON.parse(localStorage.getItem('playlists_terraria') || localStorage.getItem('playlists') || '{}');
+  let capasPl = JSON.parse(localStorage.getItem('capas_playlists_terraria') || '{}');
+  let sugestaoAtual = localStorage.getItem('sugestao_terraria') || null;
+  let fila = [];
+  let indice = -1;
+  let vista = [];
+  let secaoAtual = { tipo: 'inicio' };
+  let player = null, pronto = false, pendente = null, timer = null;
+  const cacheCapas = JSON.parse(localStorage.getItem('capas_terraria') || '{}');
+
+  let loopLigado = localStorage.getItem('loop_terraria') === '1';
+  let aleatLigado = localStorage.getItem('aleat_terraria') === '1';
+  const cacheParecidas = {};
+
+  let volume = Number(localStorage.getItem('volume_terraria') || 80);
+  let volumeAntes = volume || 80;
+
+  function aplicarVolume() {
+    if (pronto && player.setVolume) player.setVolume(volume);
+    $('vol').value = volume;
+    $('volNum').textContent = volume + '%';
+    $('volIco').textContent = volume === 0 ? '🔇' : volume < 50 ? '🔉' : '🔊';
+    localStorage.setItem('volume_terraria', volume);
+  }
+  $('vol').oninput = e => { volume = Number(e.target.value); aplicarVolume(); };
+  $('volIco').onclick = () => {
+    if (volume > 0) { volumeAntes = volume; volume = 0; } else { volume = volumeAntes; }
+    aplicarVolume();
+  };
+
+  function salvar() {
+    localStorage.setItem('playlists_terraria', JSON.stringify(playlists));
+    if (typeof nuvemSalvar === 'function') nuvemSalvar();
+  }
+  function salvarCapas() { try { localStorage.setItem('capas_terraria', JSON.stringify(cacheCapas)); } catch (e) {} }
+  function salvarCapasPl() {
+    try { localStorage.setItem('capas_playlists_terraria', JSON.stringify(capasPl)); return true; }
+    catch (e) { toast('Sem espaço pra guardar essa imagem'); return false; }
+  }
+
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('mostra');
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => t.classList.remove('mostra'), 2200);
+  }
+
+  function abrirModal(titulo, montar) {
+    $('modalTitulo').textContent = titulo;
+    const c = $('modalCorpo');
+    c.innerHTML = '';
+    montar(c);
+    $('modalFundo').classList.add('aberto');
+  }
+  function fecharModal() { $('modalFundo').classList.remove('aberto'); }
+  $('modalFundo').onclick = e => { if (e.target.id === 'modalFundo') fecharModal(); };
+  $('modalFechar').onclick = fecharModal;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharModal(); });
+
+  function pedirNome(titulo, aoConfirmar) {
+    abrirModal(titulo, c => {
+      const inp = document.createElement('input');
+      inp.type = 'text'; inp.placeholder = 'Nome da playlist'; inp.maxLength = 40;
+      const b = document.createElement('button');
+      b.className = 'principal'; b.textContent = 'Criar';
+      const ok = () => { const n = inp.value.trim(); if (!n) return; fecharModal(); aoConfirmar(n); };
+      b.onclick = ok;
+      inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
+      c.appendChild(inp); c.appendChild(b);
+      setTimeout(() => inp.focus(), 80);
+    });
+  }
+
+  function confirmarExclusao(titulo, aoConfirmar) {
+    abrirModal(titulo, c => {
+      const b = document.createElement('button');
+      b.className = 'principal perigo'; b.textContent = 'Excluir';
+      b.onclick = () => { fecharModal(); aoConfirmar(); };
+      c.appendChild(b);
+    });
+  }
+
+  function redimensionar(arquivo, cb) {
+    const leitor = new FileReader();
+    leitor.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const T = 400, cv = document.createElement('canvas');
+        cv.width = T; cv.height = T;
+        const lado = Math.min(img.width, img.height);
+        const sx = (img.width - lado) / 2, sy = (img.height - lado) / 2;
+        cv.getContext('2d').drawImage(img, sx, sy, lado, lado, 0, 0, T, T);
+        cb(cv.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => toast('Não consegui abrir essa imagem');
+      img.src = leitor.result;
+    };
+    leitor.readAsDataURL(arquivo);
+  }
+
+  function escolherCapa(nome) {
+    const inp = $('arqCapa');
+    inp.onchange = e => {
+      const arq = e.target.files[0];
+      e.target.value = '';
+      if (!arq) return;
+      redimensionar(arq, url => {
+        capasPl[nome] = url;
+        if (salvarCapasPl()) { mostrarPlaylist(nome); toast('Capa atualizada'); }
+      });
+    };
+    inp.click();
+  }
+
+  function limparTitulo(nome) {
+    return nome
+      .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+      .replace(/official|video|vídeo|clipe|oficial|lyrics|letra|audio|áudio|ao vivo|hd|4k|dvd/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function jsonp(url) {
+    return new Promise((resolve, reject) => {
+      const cb = 'dz_' + Math.random().toString(36).slice(2);
+      const s = document.createElement('script');
+      const fim = () => { delete window[cb]; s.remove(); };
+      window[cb] = d => { fim(); resolve(d); };
+      s.onerror = () => { fim(); reject(new Error('falhou')); };
+      s.src = url + (url.includes('?') ? '&' : '?') + 'output=jsonp&callback=' + cb;
+      document.body.appendChild(s);
+      setTimeout(() => { if (window[cb]) { fim(); reject(new Error('tempo')); } }, 6000);
+    });
+  }
+
+  async function capaDeAlbum(faixa) {
+    if (cacheCapas[faixa.id]) return cacheCapas[faixa.id];
+    try {
+      const termo = limparTitulo(faixa.nome);
+      const d = await jsonp('https://api.deezer.com/search?limit=1&q=' + encodeURIComponent(termo));
+      if (d && d.data && d.data.length) {
+        const alb = d.data[0].album;
+        const url = alb.cover_xl || alb.cover_big || alb.cover_medium;
+        if (url) { cacheCapas[faixa.id] = url; salvarCapas(); return url; }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  async function melhorarCapas(faixas) {
+    for (const f of faixas) {
+      if (f.capaAlbum !== undefined) continue;
+      f.capaAlbum = null;
+      const url = await capaDeAlbum(f);
+      if (url) {
+        f.capaAlbum = url;
+        document.querySelectorAll('.card[data-id="' + f.id + '"] img').forEach(i => { i.src = url; });
+        if (fila[indice] && fila[indice].id === f.id) $('capa').src = url;
+      }
+    }
+  }
+
+  async function buscarYT(termo, max) {
+    const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=' + max
+      + '&q=' + encodeURIComponent(termo) + '&key=' + CHAVE_API;
+    const r = await fetch(url);
+    const d = await r.json();
+    if (d.error) throw new Error(d.error.message);
+    return d.items.map(it => ({
+      id: it.id.videoId,
+      nome: limpa(it.snippet.title),
+      canal: limpa(it.snippet.channelTitle),
+      capa: cacheCapas[it.id.videoId] || ('https://i.ytimg.com/vi/' + it.id.videoId + '/hqdefault.jpg')
+    }));
+  }
+
+  function atualizarBotoes() {
+    $('loop').classList.toggle('ligado', loopLigado);
+    $('aleat').classList.toggle('ligado', aleatLigado);
+  }
+
+  async function tocarParecida() {
+    const atual = fila[indice];
+    if (!atual) return;
+    try {
+      if (!cacheParecidas[atual.id]) {
+        const termo = (atual.canal + ' ' + limparTitulo(atual.nome)).trim();
+        cacheParecidas[atual.id] = await buscarYT(termo, 25);
+      }
+      const lista = cacheParecidas[atual.id];
+      const novas = lista.filter(r => !fila.some(x => x.id === r.id));
+      const base = novas.length ? novas : lista.filter(r => r.id !== atual.id);
+      if (!base.length) { tocar(indice + 1); return; }
+      const escolhida = base[Math.floor(Math.random() * base.length)];
+      fila.push(escolhida);
+      tocar(fila.length - 1);
+    } catch (err) {
+      toast('Não consegui achar músicas parecidas agora');
+      tocar(indice + 1);
+    }
+  }
+
+  function proximaFaixa() {
+    if (aleatLigado) tocarParecida(); else tocar(indice + 1);
+  }
+
+  function onYouTubeIframeAPIReady() {
+    player = new YT.Player('yt', {
+      height: '200', width: '200',
+      playerVars: { playsinline: 1, controls: 0 },
+      events: {
+        onReady: () => { pronto = true; aplicarVolume(); if (pendente !== null) { tocar(pendente); pendente = null; } },
+        onStateChange: e => {
+          if (e.data === YT.PlayerState.PLAYING) { $('play').textContent = '⏸'; $('barraPlayer').classList.add('rodando'); iniciarTimer(); aplicarVolume(); }
+          else if (e.data === YT.PlayerState.PAUSED) { $('play').textContent = '▶'; $('barraPlayer').classList.remove('rodando'); }
+          else if (e.data === YT.PlayerState.ENDED) {
+            if (loopLigado) { player.seekTo(0, true); player.playVideo(); }
+            else proximaFaixa();
+          }
+        }
+      }
+    });
+  }
+
+  function marcarTocando() {
+    document.querySelectorAll('.card').forEach(c => {
+      c.classList.toggle('tocando', !!fila[indice] && c.dataset.id === fila[indice].id);
+    });
+  }
+
+  function desenharGrade(faixas) {
+    vista = faixas;
+    const g = $('grade');
+    g.innerHTML = '';
+    if (!faixas.length) { g.innerHTML = '<div class="vazio">Nada por aqui ainda.</div>'; return; }
+    faixas.forEach((f, i) => {
+      const c = document.createElement('div');
+      c.className = 'card';
+      c.dataset.id = f.id;
+      c.style.animationDelay = Math.min(i * 40, 600) + 'ms';
+      c.innerHTML = '<div class="imgbox"><img alt=""><div class="ico">▶</div></div><div class="t"></div><div class="c"></div><button class="add" title="Adicionar à playlist">+</button>';
+      c.querySelector('img').src = f.capaAlbum || f.capa;
+      c.querySelector('.t').textContent = f.nome;
+      c.querySelector('.c').textContent = f.canal;
+      c.onclick = () => { fila = vista.slice(); tocar(i); };
+      c.querySelector('.add').onclick = ev => { ev.stopPropagation(); adicionarNaPlaylist(f); };
+      g.appendChild(c);
+    });
+    marcarTocando();
+    melhorarCapas(faixas);
+  }  function marcarMenu(id) {
+    document.querySelectorAll('nav .item').forEach(e => e.classList.remove('ativo'));
+    if (id) $(id).classList.add('ativo');
+  }
+
+  function desenharSugestoes() {
+    const box = $('sugestoes');
+    box.innerHTML = '';
+    SUGESTOES.forEach(s => {
+      const d = document.createElement('div');
+      d.className = 'item' + (secaoAtual.tipo === 'inicio' && sugestaoAtual === s ? ' ativo' : '');
+      const t = document.createElement('span');
+      t.textContent = '🎧 ' + s;
+      d.appendChild(t);
+      d.onclick = () => mostrarInicio(s);
+      box.appendChild(d);
+    });
+  }
+
+  function semCapaPl() { $('capaPl').style.display = 'none'; }
+
+  async function mostrarInicio(escolhida) {
+    sugestaoAtual = escolhida || null;
+    if (sugestaoAtual) localStorage.setItem('sugestao_terraria', sugestaoAtual);
+    else localStorage.removeItem('sugestao_terraria');
+    secaoAtual = { tipo: 'inicio' };
+    marcarMenu(sugestaoAtual ? null : 'menu-inicio');
+    desenharListaPlaylists();
+    desenharSugestoes();
+    semCapaPl();
+    $('tituloSecao').textContent = 'Sugestões pra você';
+    $('acoes').innerHTML = '';
+    $('grade').innerHTML = '<div class="vazio">Carregando sugestões...</div>';
+    try {
+      const termo = sugestaoAtual || SUGESTOES[Math.floor(Math.random() * SUGESTOES.length)];
+      const faixas = await buscarYT(termo, 20);
+      $('tituloSecao').textContent = 'Sugestões: ' + termo;
+      desenharGrade(faixas);
+    } catch (err) {
+      $('grade').innerHTML = '<div class="vazio">Erro: ' + err.message + '</div>';
+    }
+  }
+
+  function mostrarFila() {
+    secaoAtual = { tipo: 'fila' };
+    marcarMenu('menu-fila');
+    desenharListaPlaylists();
+    desenharSugestoes();
+    semCapaPl();
+    $('tituloSecao').textContent = 'Tocando agora';
+    $('acoes').innerHTML = '';
+    desenharGrade(fila);
+  }
+
+  function mostrarPlaylist(nome) {
+    secaoAtual = { tipo: 'playlist', nome };
+    marcarMenu(null);
+    desenharListaPlaylists(nome);
+    desenharSugestoes();
+    $('tituloSecao').textContent = nome;
+    const cp = $('capaPl');
+    cp.style.display = 'block';
+    cp.removeAttribute('src');
+    if (capasPl[nome]) cp.src = capasPl[nome];
+    cp.onclick = () => escolherCapa(nome);
+    const a = $('acoes');
+    a.innerHTML = '';
+    const bTocar = document.createElement('button');
+    bTocar.textContent = '▶ Tocar tudo';
+    bTocar.onclick = () => { if (playlists[nome].length) { fila = playlists[nome].slice(); tocar(0); } };
+    const bEmb = document.createElement('button');
+    bEmb.textContent = '🔀 Aleatório';
+    bEmb.onclick = () => {
+      if (!playlists[nome].length) return;
+      fila = playlists[nome].slice().sort(() => Math.random() - 0.5);
+      tocar(0);
+    };
+    const bCapa = document.createElement('button');
+    bCapa.textContent = '🖼 Trocar capa';
+    bCapa.onclick = () => escolherCapa(nome);
+    a.appendChild(bTocar); a.appendChild(bEmb); a.appendChild(bCapa);
+    if (capasPl[nome]) {
+      const bTira = document.createElement('button');
+      bTira.textContent = '✖ Tirar capa';
+      bTira.onclick = () => { delete capasPl[nome]; salvarCapasPl(); mostrarPlaylist(nome); toast('Capa removida'); };
+      a.appendChild(bTira);
+    }
+    const bRem = document.createElement('button');
+    bRem.textContent = '🗑 Excluir playlist';
+    bRem.onclick = () => confirmarExclusao('Excluir a playlist "' + nome + '"?', () => {
+      delete playlists[nome]; delete capasPl[nome]; salvar(); salvarCapasPl(); mostrarInicio(); toast('Playlist excluída');
+    });
+    a.appendChild(bRem);
+    desenharGrade(playlists[nome]);
+    if (playlists[nome].length) {
+      document.querySelectorAll('#grade .card').forEach((c, i) => {
+        const x = document.createElement('button');
+        x.className = 'add'; x.textContent = '×'; x.title = 'Remover da playlist';
+        c.querySelector('.add').replaceWith(x);
+        x.onclick = ev => { ev.stopPropagation(); playlists[nome].splice(i, 1); salvar(); mostrarPlaylist(nome); toast('Removida da playlist'); };
+      });
+    }
+  }
+
+  function desenharListaPlaylists(ativa) {
+    const box = $('playlists');
+    box.innerHTML = '';
+    Object.keys(playlists).forEach(nome => {
+      const d = document.createElement('div');
+      d.className = 'item' + (nome === ativa ? ' ativo' : '');
+      if (capasPl[nome]) {
+        const im = document.createElement('img');
+        im.src = capasPl[nome]; im.alt = '';
+        d.appendChild(im);
+      }
+      const t = document.createElement('span');
+      t.textContent = (capasPl[nome] ? '' : '📁 ') + nome + ' (' + playlists[nome].length + ')';
+      d.appendChild(t);
+      d.onclick = () => mostrarPlaylist(nome);
+      box.appendChild(d);
+    });
+  }
+
+  $('nova').onclick = () => pedirNome('Nome da nova playlist', nome => {
+    if (!playlists[nome]) { playlists[nome] = []; salvar(); }
+    mostrarPlaylist(nome);
+    toast('Playlist criada');
+  });
+
+  function guardarNaPlaylist(nome, faixa) {
+    if (!playlists[nome]) playlists[nome] = [];
+    if (!playlists[nome].some(f => f.id === faixa.id)) { playlists[nome].push(faixa); toast('Adicionada em ' + nome); }
+    else toast('Já está nessa playlist');
+    salvar();
+    desenharListaPlaylists(secaoAtual.nome);
+  }
+
+  function adicionarNaPlaylist(faixa) {
+    abrirModal('Adicionar em qual playlist?', c => {
+      Object.keys(playlists).forEach(nome => {
+        const b = document.createElement('button');
+        b.className = 'opcao';
+        b.textContent = '📁 ' + nome + ' (' + playlists[nome].length + ')';
+        b.onclick = () => { fecharModal(); guardarNaPlaylist(nome, faixa); };
+        c.appendChild(b);
+      });
+      const n = document.createElement('button');
+      n.className = 'opcao nova';
+      n.textContent = '+ Criar nova playlist';
+      n.onclick = () => pedirNome('Nome da nova playlist', nome => guardarNaPlaylist(nome, faixa));
+      c.appendChild(n);
+    });
+  }
+
+  $('menu-inicio').onclick = () => mostrarInicio();
+  $('menu-fila').onclick = mostrarFila;
+
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const termo = $('termo').value.trim();
+    if (!termo) return;
+    secaoAtual = { tipo: 'busca' };
+    marcarMenu(null);
+    desenharSugestoes();
+    semCapaPl();
+    $('acoes').innerHTML = '';
+    $('tituloSecao').textContent = 'Resultados para: ' + termo;
+    $('grade').innerHTML = '<div class="vazio">Buscando...</div>';
+    try {
+      desenharGrade(await buscarYT(termo, 20));
+    } catch (err) {
+      $('grade').innerHTML = '<div class="vazio">Erro: ' + err.message + '</div>';
+    }
+  });
+
+  function tocar(i) {
+    if (!fila.length) return;
+    if (!pronto) { pendente = i; return; }
+    indice = (i + fila.length) % fila.length;
+    const f = fila[indice];
+    player.loadVideoById(f.id);
+    $('titulo').textContent = f.nome;
+    $('info').textContent = f.canal + ' · faixa ' + (indice + 1) + ' de ' + fila.length;
+    $('capa').src = f.capaAlbum || cacheCapas[f.id] || f.capa;
+    document.title = f.nome + ' · Spotcarai';
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: f.nome, artist: f.canal, artwork: [{ src: f.capaAlbum || f.capa }]
+      });
+      navigator.mediaSession.setActionHandler('play', () => player.playVideo());
+      navigator.mediaSession.setActionHandler('pause', () => player.pauseVideo());
+      navigator.mediaSession.setActionHandler('nexttrack', () => proximaFaixa());
+      navigator.mediaSession.setActionHandler('previoustrack', () => tocar(indice - 1));
+    }
+    marcarTocando();
+    if (!f.capaAlbum) capaDeAlbum(f).then(url => { if (url && fila[indice] && fila[indice].id === f.id) $('capa').src = url; });
+  }
+
+  function iniciarTimer() {
+    clearInterval(timer);
+    timer = setInterval(() => {
+      if (!player || !player.getDuration) return;
+      const d = player.getDuration(), a = player.getCurrentTime();
+      $('barra').value = d ? (a / d) * 100 : 0;
+      $('atual').textContent = fmt(a);
+      $('total').textContent = fmt(d);
+    }, 500);
+  }
+
+  $('play').onclick = () => {
+    if (indice === -1 || !pronto) return;
+    player.getPlayerState() === YT.PlayerState.PLAYING ? player.pauseVideo() : player.playVideo();
+  };
+  $('proxima').onclick = () => proximaFaixa();
+  $('anterior').onclick = () => tocar(indice - 1);
+  $('loop').onclick = () => {
+    loopLigado = !loopLigado;
+    localStorage.setItem('loop_terraria', loopLigado ? '1' : '0');
+    atualizarBotoes();
+    toast(loopLigado ? 'Repetindo esta música' : 'Repetição desligada');
+  };
+  $('aleat').onclick = () => {
+    aleatLigado = !aleatLigado;
+    localStorage.setItem('aleat_terraria', aleatLigado ? '1' : '0');
+    atualizarBotoes();
+    toast(aleatLigado ? 'Vou tocar músicas parecidas com a que está tocando' : 'Modo aleatório desligado');
+  };
+  $('barra').oninput = e => {
+    if (pronto && player.getDuration()) player.seekTo((e.target.value / 100) * player.getDuration(), true);
+  };
+
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
+    if (e.code === 'ArrowRight') $('proxima').click();
+    if (e.code === 'ArrowLeft') $('anterior').click();
+    if (e.code === 'ArrowUp') { e.preventDefault(); volume = Math.min(100, volume + 5); aplicarVolume(); }
+    if (e.code === 'ArrowDown') { e.preventDefault(); volume = Math.max(0, volume - 5); aplicarVolume(); }
+  });
+
+  desenharListaPlaylists();
+  aplicarVolume();
+  atualizarBotoes();
+  renderConta();
+  mostrarInicio(sugestaoAtual);
+</script>
+</body>
+</html>
